@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Héroe de Ciudad Aurora – juego 3D gratis para computadora</title>
+<meta name="description" content="Sé un superhéroe en una ciudad 3D: ayuda a los vecinos, convierte villanos traviesos y sube de nivel. Juega con WASD y espacio. Instálalo gratis.">
+<meta name="theme-color" content="#12203a"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='50' fill='%231f3257'/%3E%3Ctext x='50' y='72' font-size='64' text-anchor='middle'%3E🦸%3C/text%3E%3C/svg%3E">
+
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#12203a;color:#fff;font-family:"Trebuchet MS",Verdana,sans-serif}
+canvas#c{display:block;width:100%;height:100%}
+#hud{position:fixed;left:12px;top:12px;background:#0008;padding:10px 14px;border-radius:10px;min-width:230px}
+#bar{height:10px;background:#fff3;border-radius:6px;margin-top:6px;overflow:hidden}#bar i{display:block;height:100%;background:#3ddc97;width:0}
+#toast{position:fixed;top:14%;left:50%;transform:translateX(-50%);background:#000a;padding:10px 20px;border-radius:10px;font-weight:bold;opacity:0;transition:opacity .3s;pointer-events:none}
+#mm{position:fixed;right:12px;top:12px;width:150px;height:150px;border-radius:10px;background:#0008}
+#help{position:fixed;left:12px;bottom:10px;color:#cfe0ff;font-size:.85rem;background:#0006;padding:6px 10px;border-radius:8px}
+#menu{position:fixed;inset:0;background:rgba(18,32,58,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:12px}
+h1{margin:0;font-size:clamp(1.5rem,4vw,2.6rem)}
+.heroes{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.h{background:#1f3257;border:3px solid transparent;border-radius:12px;padding:10px 14px;color:#fff;font:inherit;cursor:pointer;min-width:150px}
+.h.sel{border-color:#ffd23f}.h[disabled]{opacity:.45;cursor:default}.h small{display:block;color:#a9bbdb}
+#go{background:#ffd23f;color:#101828;border:0;border-radius:10px;padding:12px 30px;font:inherit;font-weight:bold;font-size:1.1rem;cursor:pointer}
+.k{color:#a9bbdb;font-size:.9rem}
+
+#auth,#dev{position:fixed;inset:0;background:#12203a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:14px;z-index:5}
+#dev{display:none}
+input{font:inherit;padding:12px;border-radius:10px;border:2px solid #3b5384;background:#1f3257;color:#fff;width:min(300px,86vw)}
+.btn{background:#ffd23f;color:#101828;border:0;border-radius:10px;padding:12px 24px;font:inherit;font-weight:bold;font-size:1rem;cursor:pointer}
+.btn.alt{background:#2c4373;color:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#msg{min-height:1.3em;color:#ff9aa8;font-weight:bold}
+#hud,#mm,#help,#touch{display:none}
+#touch{position:fixed;inset:0;pointer-events:none;z-index:3}
+#joy{position:absolute;left:28px;bottom:28px;width:130px;height:130px;border-radius:50%;background:#ffffff26;border:2px solid #ffffff55;pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:35px;top:35px;width:60px;height:60px;border-radius:50%;background:#ffffffaa}
+#jb{position:absolute;right:30px;bottom:40px;width:96px;height:96px;border-radius:50%;background:#ffd23fcc;color:#101828;font-weight:bold;display:flex;align-items:center;justify-content:center;pointer-events:auto;touch-action:none;font-size:1rem}
+.lnk{background:none;border:0;color:#a9bbdb;text-decoration:underline;font:inherit;cursor:pointer}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud"><b id="hn"></b><div id="bar"><i id="xb"></i></div><div id="vl" style="margin-top:6px;font-size:.9rem"></div></div>
+<canvas id="mm" width="150" height="150"></canvas>
+<div id="toast"></div>
+<div id="help">WASD: moverte · Espacio: saltar · Arrastra el mouse o flechas ←→: cámara</div>
+<div id="auth"><svg width="110" height="110" viewBox="0 0 120 120" role="img" aria-label="Logo de Héroe de Ciudad Aurora"><defs><clipPath id="lc"><circle cx="60" cy="60" r="56"/></clipPath></defs><circle cx="60" cy="60" r="58" fill="#1f3257" stroke="#ffd23f" stroke-width="4"/><g clip-path="url(#lc)"><rect x="10" y="74" width="18" height="40" fill="#3b5384"/><rect x="30" y="62" width="18" height="52" fill="#2f4570"/><rect x="72" y="66" width="18" height="48" fill="#2f4570"/><rect x="92" y="78" width="20" height="36" fill="#3b5384"/><path d="M70 46 L22 66 L58 70 Z" fill="#e63946"/><rect x="54" y="40" width="34" height="16" rx="8" fill="#ffd23f" transform="rotate(-18 71 48)"/><circle cx="92" cy="36" r="9" fill="#f1c9a5"/><rect x="85" y="32" width="16" height="5" fill="#e63946"/></g></svg><h1>Héroe de Ciudad Aurora</h1>
+<div class="k">Crea tu cuenta para guardar tu avance</div>
+<input id="un" placeholder="Tu nombre de usuario" maxlength="16" autocomplete="username">
+<input id="pw" type="password" placeholder="Contraseña (mín. 4)" maxlength="40" autocomplete="current-password">
+<div id="msg"></div>
+<div class="row"><button class="btn" id="bc">Crear cuenta</button><button class="btn alt" id="be">Ya tengo cuenta</button></div><div class="k" style="margin-top:10px">Hecho con ayuda de Claude</div></div>
+<div id="dev"><h1 id="wl"></h1><div class="k">¿Con qué vas a jugar?</div>
+<div class="row"><button class="btn" id="dpc">💻 Computadora</button><button class="btn" id="dph">📱 Teléfono</button></div></div>
+<div id="touch"><div id="joy"><div id="knob"></div></div><div id="jb">SALTAR</div></div>
+<div id="menu" style="display:none"><h1>Héroe de Ciudad Aurora</h1>
+<div class="k">Ayuda a los vecinos con "!" y salta sobre los villanos para convertirlos</div>
+<div class="heroes" id="hs"></div><button id="go">Jugar</button><div><button class="lnk" id="chd">Cambiar dispositivo</button> · <button class="lnk" id="out">Salir</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const HEROES=[
+ {n:"Chispa",lv:1,col:0xffd23f,cape:0xe63946,sp:9,jp:12.5,dj:false,d:"Rápida y pequeña"},
+ {n:"Roca",lv:3,col:0x9aa5b1,cape:0x2a6f97,sp:8.5,jp:15,dj:false,d:"Salta muy alto"},
+ {n:"Nube",lv:5,col:0xe8f4ff,cape:0x7b5ea7,sp:10,jp:13,dj:true,d:"Doble salto"}];
+let S={xp:0},USER=null,DEV="pc";
+const save=()=>{try{localStorage.setItem("h3d_xp_"+USER,JSON.stringify(S))}catch(e){}};
+const ACC=()=>{try{return JSON.parse(localStorage.getItem("h3d_acc"))||{}}catch(e){return{}}};
+async function hp(n,p){const t=n+"|"+p;try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}catch(e){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))|0;return"f"+h}}
+const lvl=()=>Math.floor(S.xp/60)+1;let sel=0;
+const $=id=>document.getElementById(id);
+function menu(){const hs=$("hs");hs.innerHTML="";HEROES.forEach((h,i)=>{const b=document.createElement("button"),ok=lvl()>=h.lv;
+ b.className="h"+(i==sel?" sel":"");b.disabled=!ok;b.innerHTML=`<b>${h.n}</b><small>${ok?h.d:"Nivel "+h.lv+" para desbloquear"}</small>`;b.onclick=()=>{sel=i;menu()};hs.appendChild(b)})}
+const R=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.floor(Math.random()*a.length)];
+const K={};let jumpReq=0;
+addEventListener("keydown",e=>{const k=e.key.toLowerCase();K[k]=1;if(k==" ")jumpReq=1;if([" ","arrowleft","arrowright","arrowup","arrowdown"].includes(k))e.preventDefault()});
+addEventListener("keyup",e=>K[e.key.toLowerCase()]=0);
+const cv=$("c"),ren=new THREE.WebGLRenderer({canvas:cv,antialias:true});
+ren.shadowMap.enabled=true;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8ecbff);scene.fog=new THREE.Fog(0x8ecbff,90,300);
+const cam=new THREE.PerspectiveCamera(60,1,.1,600);
+function resize(){ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener("resize",resize);resize();
+scene.add(new THREE.HemisphereLight(0xffffff,0x556677,.85));
+const sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(60,120,40);sun.castShadow=true;
+sun.shadow.camera.left=-40;sun.shadow.camera.right=40;sun.shadow.camera.top=40;sun.shadow.camera.bottom=-40;sun.shadow.camera.far=300;sun.shadow.mapSize.set(1024,1024);
+scene.add(sun);scene.add(sun.target);
+let yaw=0,pitch=.35,drag=false;
+cv.addEventListener("mousedown",()=>drag=true);addEventListener("mouseup",()=>drag=false);
+addEventListener("mousemove",e=>{if(drag){yaw-=e.movementX*.005;pitch=Math.max(.1,Math.min(1.1,pitch+e.movementY*.004))}});
+/* ---- Ciudad Aurora ---- */
+const N=6,PITCH=76,EXT=N*PITCH/2,M=(m)=>new THREE.MeshLambertMaterial({color:m});
+const city=new THREE.Group();scene.add(city);
+const rects=[],roads=[];
+function box(w,h,d,c,x,y,z,sh){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);if(sh){m.castShadow=true;m.receiveShadow=true}city.add(m);return m}
+function buildCity(){
+ const ground=box(EXT*2+200,1,EXT*2+200,0x3c424e,0,-.5,0);ground.receiveShadow=true;
+ for(let i=0;i<N;i++){for(let j=0;j<N;j++){
+  const cx=(i-(N-1)/2)*PITCH,cz=(j-(N-1)/2)*PITCH;
+  box(60,.3,60,0x9aa39a,cx,.05,cz);
+  for(let a=0;a<2;a++)for(let b=0;b<2;b++){
+   const lx=cx-15+a*30,lz=cz-15+b*30;
+   if(Math.random()<.2){for(let t=0;t<3;t++){const tx=lx+R(-9,9),tz=lz+R(-9,9);
+    const tr=new THREE.Mesh(new THREE.CylinderGeometry(.3,.4,2.4,6),M(0x6b4a2b));tr.position.set(tx,1.4,tz);city.add(tr);
+    const l=new THREE.Mesh(new THREE.ConeGeometry(2,4.5,7),M(0x2f8f4e));l.position.set(tx,4.4,tz);l.castShadow=true;city.add(l)}
+    continue}
+   const w=R(18,26),d=R(18,26),h=R(10,55),c=new THREE.Color().setHSL(R(.5,.75),.3,R(.35,.65));
+   box(w,h,d,c,lx,h/2,lz,true);
+   box(w+1,.8,d+1,0x555b66,lx,h+.4,lz);
+   rects.push({x0:lx-w/2-.5,x1:lx+w/2+.5,z0:lz-d/2-.5,z1:lz+d/2+.5});
+  }}
+ }
+ for(let i=0;i<N-1;i++){const r=(i-(N-2)/2)*PITCH;roads.push(r);
+  for(let s=-EXT;s<EXT;s+=10){box(.5,.02,4,0xffd23f,r,.05,s+5);box(4,.02,.5,0xffd23f,s+5,.05,r)}}
+}
+buildCity();
+/* ---- personajes ---- */
+function bangTex(t){const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d");x.fillStyle="#fff";x.beginPath();x.arc(32,32,28,0,7);x.fill();x.fillStyle="#d62828";x.font="bold 44px sans-serif";x.textAlign="center";x.fillText(t,32,48);return new THREE.CanvasTexture(c)}
+const T_BANG=bangTex("!"),T_OK=bangTex("☺");
+function mkHero(h){const g=new THREE.Group(),mat=c=>new THREE.MeshLambertMaterial({color:c});
+ const body=new THREE.Mesh(new THREE.BoxGeometry(.8,1,.5),mat(h.col));body.position.y=1;body.castShadow=true;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.32,12,10),mat(0xf1c9a5));head.position.y=1.8;g.add(head);
+ const mask=new THREE.Mesh(new THREE.BoxGeometry(.6,.14,.4),mat(h.cape));mask.position.set(0,1.85,.1);g.add(mask);
+ const cape=new THREE.Mesh(new THREE.BoxGeometry(.8,1.1,.08),mat(h.cape));cape.position.set(0,1,-.32);cape.rotation.x=.12;g.add(cape);
+ for(const x of[-.2,.2]){const l=new THREE.Mesh(new THREE.BoxGeometry(.3,.5,.3),mat(0x223));l.position.set(x,.25,0);g.add(l)}
+ return g}
+function mkVillain(k){const col={bas:0x7a5230,apa:0x3b2a5c,gra:0xff4fa3,reb:0x2fb36a}[k],g=new THREE.Group();
+ const geo=k=="apa"?new THREE.SphereGeometry(.7,14,12):new THREE.BoxGeometry(1.1,1.6,.9);
+ const m=new THREE.MeshLambertMaterial({color:col,transparent:true});const b=new THREE.Mesh(geo,m);b.position.y=k=="apa"?.7:.8;b.castShadow=true;g.add(b);
+ for(const x of[-.22,.22]){const e=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,.1),new THREE.MeshBasicMaterial({color:0xffffff}));e.position.set(x,b.position.y+.25,k=="apa"?.62:.46);g.add(e);
+  const p=new THREE.Mesh(new THREE.BoxGeometry(.08,.08,.05),new THREE.MeshBasicMaterial({color:0}));p.position.set(x,b.position.y+.25,k=="apa"?.7:.52);g.add(p)}
+ if(k=="bas"){const h=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.25,8),M(0x9c6b3f));h.position.y=1.7;g.add(h)}
+ if(k=="reb"){for(const x of[-.35,.35]){const h=new THREE.Mesh(new THREE.ConeGeometry(.15,.4,5),M(0x1d8a50));h.position.set(x,1.8,0);g.add(h)}}
+ g.userData.mat=m;return g}
+function mkCitizen(){const g=new THREE.Group(),c=pick([0xef476f,0x06d6a0,0x118ab2,0xf78c6b]);
+ const b=new THREE.Mesh(new THREE.CylinderGeometry(.35,.4,1.1,8),M(c));b.position.y=.7;b.castShadow=true;g.add(b);
+ const h=new THREE.Mesh(new THREE.SphereGeometry(.28,10,8),M(0xf1c9a5));h.position.y=1.5;g.add(h);
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:T_BANG}));sp.scale.set(.8,.8,1);sp.position.y=2.4;g.add(sp);g.userData.sp=sp;return g}
+/* ---- estado ---- */
+let hero,hg,E=[],C=[],barrio=1,run=false,tT=0,last=0,trash=[];
+function toast(t){const e=$("toast");e.textContent=t;e.style.opacity=1;clearTimeout(tT);tT=setTimeout(()=>e.style.opacity=0,2200)}
+function gain(n,t){const b=lvl();S.xp=Math.max(0,S.xp+n);save();toast((n>0?"+":"")+n+" XP · "+t);if(lvl()>b)toast("¡Subiste al nivel "+lvl()+"!");if(lvl()<b)toast("Bajaste al nivel "+lvl());hud()}
+function hud(){$("hn").textContent=`${hero.H.n} · Nivel ${lvl()} · Barrio ${barrio}`;$("xb").style.width=(S.xp%60)/60*100+"%";$("vl").textContent="Villanos por convertir: "+E.filter(e=>!e.gone).length}
+function roadPos(){const r=pick(roads),s=R(-EXT+10,EXT-10);return Math.random()<.5?{x:r,z:s,ax:"z"}:{x:s,z:r,ax:"x"}}
+function populate(){
+ for(const e of E)scene.remove(e.m);for(const c of C)scene.remove(c.m);for(const t of trash)scene.remove(t.m);E=[];C=[];trash=[];
+ const nV=4+barrio*2,kinds=["bas","apa","gra","reb"];
+ for(let i=0;i<nV;i++){const k=kinds[Math.floor(R(0,Math.min(4,barrio+1.5)))],p=roadPos(),m=mkVillain(k);m.position.set(p.x,0,p.z);scene.add(m);
+  E.push({k,m,ax:p.ax,x0:p.ax=="x"?p.x:p.z,v:2.2*(Math.random()<.5?1:-1),t:R(0,6),vy:0,y:0,gone:0,top:k=="apa"?1.9:1.7,r:k=="apa"?.7:.6,drop:0,home:{x:p.x,z:p.z}})}
+ for(let i=0;i<16;i++){const p=roadPos(),m=mkCitizen();m.position.set(p.x+R(-3,3),0,p.z+R(-3,3));scene.add(m);C.push({m,done:0})}
+}
+function start(){const h=HEROES[sel];if(hg)scene.remove(hg);hg=mkHero(h);hg.position.set(4,0,4);scene.add(hg);
+ hero={H:h,vy:0,on:1,jumps:0,inv:0,y:0};barrio=1;populate();$("menu").style.display="none";$("hud").style.display="block";$("mm").style.display="block";$("help").style.display=DEV=="pc"?"block":"none";$("touch").style.display=DEV=="phone"?"block":"none";hud();toast("¡Ciudad Aurora te necesita!");
+ if(!run){run=true;last=performance.now();requestAnimationFrame(loop)}}
+$("go").onclick=start;
+function solid(p,r){for(const q of rects){const cx=Math.max(q.x0,Math.min(p.x,q.x1)),cz=Math.max(q.z0,Math.min(p.z,q.z1));
+ const dx=p.x-cx,dz=p.z-cz,d=Math.hypot(dx,dz);
+ if(d<r){if(d>.0001){p.x+=dx/d*(r-d);p.z+=dz/d*(r-d)}else{p.x=q.x0-r}}}
+ p.x=Math.max(-EXT-20,Math.min(EXT+20,p.x));p.z=Math.max(-EXT-20,Math.min(EXT+20,p.z))}
+function update(dt){
+ if(K["arrowleft"])yaw+=1.8*dt;if(K["arrowright"])yaw-=1.8*dt;
+ const f={x:-Math.sin(yaw),z:-Math.cos(yaw)},rt={x:Math.cos(yaw),z:-Math.sin(yaw)};
+ const fa=(K["w"]?1:0)-(K["s"]?1:0)-joy.y,ra=(K["d"]?1:0)-(K["a"]?1:0)+joy.x;let dx=f.x*fa+rt.x*ra,dz=f.z*fa+rt.z*ra;
+ const dl=Math.hypot(dx,dz),sp=hero.H.sp*(1+lvl()*.03);
+ if(dl>0){dx/=dl;dz/=dl;hg.position.x+=dx*sp*dt;hg.position.z+=dz*sp*dt;hg.rotation.y=Math.atan2(dx,dz)}
+ if(jumpReq){jumpReq=0;if(hero.on||(hero.H.dj&&hero.jumps<2)){hero.vy=hero.H.jp*(1+lvl()*.01);hero.on=0;hero.jumps++}}
+ hero.vy-=32*dt;hero.y+=hero.vy*dt;if(hero.y<=0){hero.y=0;hero.vy=0;hero.on=1;hero.jumps=0}
+ solid(hg.position,.6);hg.position.y=hero.y;hero.inv=Math.max(0,hero.inv-dt);hg.visible=!(hero.inv>0&&Math.floor(hero.inv*10)%2);
+ const hp=hg.position;
+ for(const e of E){if(e.gone)continue;e.t+=dt;const m=e.m;
+  if(e.k!="reb"){const a=e.ax;const cur=a=="x"?m.position.x:m.position.z;if(Math.abs(cur-e.x0)>14)e.v*=-1;
+   const nx=cur+e.v*dt*(e.k=="apa"?.8:1);if(a=="x"){m.position.x=nx;m.rotation.y=e.v>0?Math.PI/2:-Math.PI/2}else{m.position.z=nx;m.rotation.y=e.v>0?0:Math.PI}}
+  else{e.vy-=32*dt;e.y+=e.vy*dt;if(e.y<=0){e.y=0;e.vy=9}m.position.y=e.y;m.position.x=e.home.x+Math.sin(e.t*.8)*10*(e.ax=="x"?1:0);m.position.z=e.home.z+Math.sin(e.t*.8)*10*(e.ax=="z"?1:0)}
+  if(e.k=="apa")m.position.y=.5+Math.sin(e.t*2.2)*.2;
+  if(e.k=="gra"){e.vis=Math.sin(e.t*2.4)>-.2;m.userData.mat.opacity=e.vis?1:.2}
+  if(e.k=="bas"){e.drop-=dt;if(e.drop<=0){e.drop=R(2,4);const t=new THREE.Mesh(new THREE.BoxGeometry(.5,.4,.5),M(0x6b5b3e));t.position.set(m.position.x,.2,m.position.z);scene.add(t);trash.push({m:t})}}
+  const d=Math.hypot(hp.x-m.position.x,hp.z-m.position.z);
+  if(d<e.r+.6&&!(e.k=="gra"&&!e.vis)){const ey=m.position.y;
+   if(hero.vy<=0&&hero.y>ey+e.top-1){e.gone=1;scene.remove(m);hero.vy=9;hero.jumps=1;gain(15,"Villano convertido");}
+   else if(!hero.inv&&hero.y<ey+e.top-.3){hero.inv=1.2;const n=Math.max(d,.01);hp.x+=(hp.x-m.position.x)/n*2.5;hp.z+=(hp.z-m.position.z)/n*2.5;gain(-5,"Un villano te empujó")}}}
+ for(const c of C){if(c.done)continue;const m=c.m,d=Math.hypot(hp.x-m.position.x,hp.z-m.position.z);
+  m.children[2].position.y=2.4+Math.sin(performance.now()/300)*.1;
+  if(d<1.1){if(hero.vy<-2&&hero.y>.9){c.done=1;m.scale.y=.35;m.children[2].visible=false;hero.vy=6;gain(-10,"¡Cuidado! Pisaste a un vecino")}
+   else if(hero.y<1){c.done=1;m.children[2].material.map=T_OK;gain(10,"Ayudaste a un vecino")}}}
+ for(let i=trash.length-1;i>=0;i--){const t=trash[i];if(Math.hypot(hp.x-t.m.position.x,hp.z-t.m.position.z)<1&&hero.y<1){scene.remove(t.m);trash.splice(i,1);gain(2,"Basura recogida")}}
+ if(E.every(e=>e.gone)){barrio++;toast("¡Barrio "+(barrio-1)+" limpio! Llegan más villanos");populate();hud()}else $("vl").textContent="Villanos por convertir: "+E.filter(e=>!e.gone).length;
+ const dist=13;cam.position.set(hp.x+Math.sin(yaw)*Math.cos(pitch)*dist,hp.y+2+Math.sin(pitch)*dist,hp.z+Math.cos(yaw)*Math.cos(pitch)*dist);
+ cam.lookAt(hp.x,hp.y+1.5,hp.z);sun.position.set(hp.x+60,120,hp.z+40);sun.target.position.copy(hp);
+}
+const mm=$("mm").getContext("2d");
+function mini(){mm.clearRect(0,0,150,150);const s=150/(EXT*2+40),X=v=>(v+EXT+20)*s;
+ mm.fillStyle="#fff3";for(const q of rects)mm.fillRect(X(q.x0),X(q.z0),(q.x1-q.x0)*s,(q.z1-q.z0)*s);
+ mm.fillStyle="#4cc3ff";for(const c of C)if(!c.done)mm.fillRect(X(c.m.position.x)-1.5,X(c.m.position.z)-1.5,3,3);
+ mm.fillStyle="#ff4d4d";for(const e of E)if(!e.gone)mm.fillRect(X(e.m.position.x)-2,X(e.m.position.z)-2,4,4);
+ mm.fillStyle="#ffd23f";mm.beginPath();mm.arc(X(hg.position.x),X(hg.position.z),4,0,7);mm.fill()}
+const msg=t=>$("msg").textContent=t;
+function nm(){return $("un").value.trim().toLowerCase()}
+try{$("un").value=localStorage.getItem("h3d_last")||""}catch(e){}
+async function auth(create){const n=nm(),p=$("pw").value;
+ if(n.length<2)return msg("El nombre necesita al menos 2 letras");
+ if(p.length<4)return msg("La contraseña necesita al menos 4 caracteres");
+ const acc=ACC(),h=await hp(n,p);
+ if(create){if(acc[n])return msg("Ese nombre ya existe. Elige otro o entra con tu cuenta");
+  acc[n]=h;try{localStorage.setItem("h3d_acc",JSON.stringify(acc))}catch(e){return msg("No se pudo guardar la cuenta en este navegador")}}
+ else{if(!acc[n])return msg("Esa cuenta no existe. Créala primero");if(acc[n]!==h)return msg("Contraseña incorrecta")}
+ USER=n;try{localStorage.setItem("h3d_last",n);S=JSON.parse(localStorage.getItem("h3d_xp_"+n))||{xp:0}}catch(e){S={xp:0}}
+ msg("");$("pw").value="";$("auth").style.display="none";$("wl").textContent="¡Hola, "+n+"!";$("dev").style.display="flex"}
+$("bc").onclick=()=>auth(true);$("be").onclick=()=>auth(false);
+$("pw").addEventListener("keydown",e=>{if(e.key=="Enter")auth(false)});
+function setDev(d){DEV=d;$("dev").style.display="none";$("menu").style.display="flex";menu()}
+$("dpc").onclick=()=>setDev("pc");$("dph").onclick=()=>setDev("phone");
+$("chd").onclick=()=>{$("menu").style.display="none";$("dev").style.display="flex"};
+$("out").onclick=()=>{USER=null;$("menu").style.display="none";$("auth").style.display="flex"};
+const joy={x:0,y:0,id:null,cx:0,cy:0},jz=$("joy"),kb=$("knob");
+jz.addEventListener("touchstart",e=>{e.preventDefault();const t=e.changedTouches[0],r=jz.getBoundingClientRect();joy.id=t.identifier;joy.cx=r.left+r.width/2;joy.cy=r.top+r.height/2;jm(t)},{passive:false});
+function jm(t){let dx=(t.clientX-joy.cx)/50,dy=(t.clientY-joy.cy)/50;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}joy.x=dx;joy.y=dy;kb.style.transform=`translate(${dx*35}px,${dy*35}px)`}
+jz.addEventListener("touchmove",e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier==joy.id)jm(t)},{passive:false});
+const je=e=>{for(const t of e.changedTouches)if(t.identifier==joy.id){joy.id=null;joy.x=joy.y=0;kb.style.transform=""}};
+jz.addEventListener("touchend",je);jz.addEventListener("touchcancel",je);
+$("jb").addEventListener("touchstart",e=>{e.preventDefault();jumpReq=1},{passive:false});
+let ct=null;
+cv.addEventListener("touchstart",e=>{const t=e.changedTouches[0];ct={id:t.identifier,x:t.clientX,y:t.clientY}},{passive:true});
+cv.addEventListener("touchmove",e=>{for(const t of e.changedTouches)if(ct&&t.identifier==ct.id){yaw-=(t.clientX-ct.x)*.006;pitch=Math.max(.1,Math.min(1.1,pitch+(t.clientY-ct.y)*.005));ct.x=t.clientX;ct.y=t.clientY}},{passive:true});
+cv.addEventListener("touchend",()=>ct=null);
+function loop(t){const dt=Math.min(.033,(t-last)/1000);last=t;update(dt);ren.render(scene,cam);mini();requestAnimationFrame(loop)}
+</script></body></html>
